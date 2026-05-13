@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --font-body: var(--font-inter);
+  --font-display: var(--font-space-grotesk);
+
+  --color-space-black: #030712;
+  --color-nebula-blue: #3a0ca3;
+  --color-star-white: #f8f9fa;
+  --color-void-gray: #212529;
+  --color-plasma-cyan: #4cc9f0;
+  --color-aurora-purple: #7209b7;
+}
+
+@layer base {
+  body {
+    @apply bg-space-black text-white overflow-hidden;
+    background-color: var(--color-space-black);
+  }
+}
+
+@layer utilities {
+  .glassmorphism {
+    @apply bg-white/5 backdrop-blur-md border border-white/10;
+  }
+  
+  .glow-text {
+    text-shadow: 0 0 10px rgba(76, 201, 240, 0.5);
+  }
+}
+
+/* Custom Scrollbar (Though mostly hidden in this app) */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(3, 7, 18, 1);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(76, 201, 240, 0.5);
+  border-radius: 4px;
+}
