@@ -11,8 +11,8 @@ export function CosmicDust() {
 
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
-    uColor: { value: new THREE.Color('#1a237e') },
-    uOpacity: { value: 0.3 },
+    uColor: { value: new THREE.Color('#030308') },
+    uOpacity: { value: 0.08 },
   }), []);
 
   const velocity = useScrollStore((state) => state.velocity);

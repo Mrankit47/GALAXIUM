@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mockUniverseData } from '@/core/mockData';
+import { useUniverseStore } from '@/store/universeStore';
 import type { BaseCelestialObject } from '@/core/types';
 import { CelestialBody } from './base/CelestialBody';
 import { AsteroidBelt } from './bodies/AsteroidBelt';
@@ -60,6 +61,8 @@ function OrbitalNode({ data }: OrbitalNodeProps) {
     groupRef.current.position.copy(dummyPosition);
   });
 
+  const isObservationMode = useUniverseStore(state => state.isObservationMode);
+
   return (
     <group>
       {/* The rotating orbital group (inclination is applied here) */}
@@ -73,8 +76,8 @@ function OrbitalNode({ data }: OrbitalNodeProps) {
         </group>
       </group>
       
-      {/* Render orbital path line */}
-      {data.orbital && (
+      {/* Render orbital path line - Only in Observation/Analysis mode */}
+      {data.orbital && isObservationMode && (
         <OrbitalPath 
           semiMajorAxis={data.orbital.semiMajorAxis} 
           eccentricity={data.orbital.eccentricity}
@@ -85,31 +88,33 @@ function OrbitalNode({ data }: OrbitalNodeProps) {
   );
 }
 
+import { Line } from '@react-three/drei';
+
 function OrbitalPath({ semiMajorAxis, eccentricity, inclination }: { semiMajorAxis: number, eccentricity: number, inclination: number }) {
   const points = useMemo(() => {
     const curve = new THREE.EllipseCurve(
-      0, 0,            // ax, aY
-      semiMajorAxis, semiMajorAxis * Math.sqrt(1 - eccentricity * eccentricity), // xRadius, yRadius
-      0, 2 * Math.PI,  // aStartAngle, aEndAngle
-      false,            // aClockwise
-      0                 // aRotation
+      0, 0,
+      semiMajorAxis, semiMajorAxis * Math.sqrt(1 - eccentricity * eccentricity),
+      0, 2 * Math.PI,
+      false,
+      0
     );
-    // Convert 2D curve points to 3D points on XZ plane
-    return curve.getPoints(64).map(p => new THREE.Vector3(p.x, 0, p.y));
+    return curve.getPoints(128).map(p => new THREE.Vector3(p.x, 0, p.y));
   }, [semiMajorAxis, eccentricity]);
 
   return (
     <group rotation={[inclination, 0, 0]}>
-      <line>
-        <bufferGeometry>
-          <bufferAttribute 
-            attach="attributes-position" 
-            count={points.length} 
-            args={[new Float32Array(points.flatMap(p => [p.x, p.y, p.z])), 3]} 
-          />
-        </bufferGeometry>
-        <lineBasicMaterial color="#ffffff" transparent opacity={0.1} />
-      </line>
+      <Line
+        points={points}
+        color="#ffffff"
+        opacity={0.12}
+        transparent
+        lineWidth={0.5}
+        dashed
+        dashScale={5}
+        dashSize={0.2}
+        gapSize={0.2}
+      />
     </group>
   );
 }

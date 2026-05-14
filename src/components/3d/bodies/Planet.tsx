@@ -131,10 +131,33 @@ export function Planet({ data, hovered }: PlanetProps) {
       )}
 
       {/* Atmosphere Glow */}
-      <mesh ref={glowRef} scale={1.2}>
+      <mesh ref={glowRef} scale={1.15}>
         <sphereGeometry args={[radius, segments, segments]} />
         <primitive object={atmosphereMaterial} attach="material" />
       </mesh>
+
+      {/* Planetary Rings (Saturn/Uranus) */}
+      {(data.id === 'saturn' || data.id === 'uranus') && (
+        <group rotation={[data.physical?.axialTilt || 0, 0, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} receiveShadow castShadow>
+            <ringGeometry 
+              args={[
+                radius * 1.4, 
+                radius * (data.id === 'saturn' ? 2.6 : 1.8), 
+                128
+              ]} 
+            />
+            <meshStandardMaterial 
+              color={data.id === 'saturn' ? '#d2b48c' : '#a5d6d7'} 
+              transparent 
+              opacity={0.5} 
+              side={THREE.DoubleSide} 
+              metalness={0.2}
+              roughness={0.8}
+            />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }

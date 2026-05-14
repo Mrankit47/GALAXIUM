@@ -6,7 +6,9 @@ export type CelestialType =
   | 'Star' 
   | 'Planet' 
   | 'Moon' 
-  | 'Asteroid';
+  | 'Asteroid'
+  | 'BlackHole'
+  | 'Pulsar';
 
 export type PlanetClass = 'gas' | 'rock' | 'ice' | 'star';
 

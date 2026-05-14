@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { UniverseState, BaseCelestialObject, ScaleLevel } from '@/core/types';
-import { NasaService } from '@/lib/api/NasaService';
+import { ScientificService } from '@/services/ScientificService';
+import { useExplorationStore } from './explorationStore';
+import { useCameraStore } from './cameraStore';
 
 export interface UniverseActions {
   setCurrentFocus: (object: BaseCelestialObject | null) => void;
@@ -27,9 +29,18 @@ export const useUniverseStore = create<UniverseState & UniverseActions>()(
         isObservationMode: object !== null 
       });
       
-      // Auto-trigger scientific data load if it's a planet/star
-      if (object && (object.type === 'Planet' || object.type === 'Star')) {
-        get().loadScientificData(object.id);
+      if (object) {
+        // Persistent Discovery & History logic
+        const exploration = useExplorationStore.getState();
+        exploration.discover(object.id);
+        exploration.addToHistory(object.id);
+
+        // Sync Camera
+        useCameraStore.getState().lookAt(object.position);
+
+        if (object.type === 'Planet' || object.type === 'Star') {
+          get().loadScientificData(object.id);
+        }
       }
     },
     navigateTo: (path) => set({ navigationPath: path }),
@@ -39,10 +50,12 @@ export const useUniverseStore = create<UniverseState & UniverseActions>()(
     setObservationMode: (isObserving) => set({ isObservationMode: isObserving }),
 
     loadScientificData: async (id: string) => {
-      const data = await NasaService.getBodyData(id);
+      // Production-grade: ScientificService handles SWR and caching internally
+      const data = await ScientificService.getBodyMetadata(id);
       if (!data) return;
 
       const current = get().currentFocus;
+      // Ensure we only update if the user hasn't switched focus during the fetch
       if (current && current.id === id) {
         set({
           currentFocus: {

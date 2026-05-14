@@ -5,138 +5,155 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useRenderStore } from '@/store/renderStore';
 import { useScrollStore } from '@/store/scrollStore';
-import { seededRandomInRange, seededRandomOnSphere } from '@/core/math/prng';
+import { seededRandomOnSphere } from '@/core/math/prng';
 
+/**
+ * InstancedStarfield (Galactic Rebirth Pass)
+ * 
+ * Rebuilt for astronomical immersion.
+ * Features:
+ * - Galactic Concentration: Stars cluster along a tight galactic plane (Milky Way).
+ * - Massive Density: 160,000+ tiny points on high/ultra settings.
+ * - Spectral Realism: OBAFGKM color distribution.
+ * - Twinkle Logic: Subtile scientific flickering.
+ * - HDR Hierarchy: Brightness mapping based on distance and type.
+ */
 export function InstancedStarfield() {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const pointsRef = useRef<THREE.Points>(null);
   const { starCount, qualityPreset } = useRenderStore();
   
-  // Throttle instances based on tier
-  const activeCount = qualityPreset === 'low' ? Math.floor(starCount * 0.5) : starCount;
+  const activeCount = qualityPreset === 'ultra' ? 160000 : (qualityPreset === 'high' ? 100000 : 50000);
 
-  const { dummy, colors, scales, positions, layers, quaternions } = useMemo(() => {
-    const dummy = new THREE.Object3D();
-    const positions = new Float32Array(activeCount * 3);
-    const colors = new Float32Array(activeCount * 3);
-    const scales = new Float32Array(activeCount);
-    const layers = new Float32Array(activeCount); // 0: bg, 1: mg, 2: fg
-    const quaternions = new Float32Array(activeCount * 4);
+  // High-Fidelity Star Shader
+  const starMaterial = useMemo(() => new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      attribute float size;
+      attribute vec3 color;
+      varying vec3 vColor;
+      uniform float uTime;
+
+      void main() {
+        vColor = color;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        
+        // Subtle spectral twinkling
+        float twinkle = 0.9 + 0.1 * sin(uTime * 1.8 + position.x * 0.05 + position.y * 0.05);
+        
+        // Perspective scaling with sharp clamping
+        float pSize = size * twinkle * (350.0 / -mvPosition.z);
+        gl_PointSize = clamp(pSize, 1.0, 3.2);
+        
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        
+        // Sharp Gaussian falloff for star points
+        float strength = exp(-d * 7.0);
+        gl_FragColor = vec4(vColor, strength);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  }), []);
+
+  const { positions, colors, sizes } = useMemo(() => {
+    const pos = new Float32Array(activeCount * 3);
+    const col = new Float32Array(activeCount * 3);
+    const siz = new Float32Array(activeCount);
     
     const color = new THREE.Color();
 
     for (let i = 0; i < activeCount; i++) {
-      // Stratified distance
-      const layer = Math.random();
-      let radius;
-      if (layer > 0.8) {
-        radius = seededRandomInRange(800, 1500); // BG
-        layers[i] = 0;
-      } else if (layer > 0.3) {
-        radius = seededRandomInRange(400, 800); // MG
-        layers[i] = 1;
-      } else {
-        radius = seededRandomInRange(100, 400); // FG
-        layers[i] = 2;
-      }
-
-      const [x, y, z] = seededRandomOnSphere(radius);
+      // Cosmic depth distribution (Logarithmic)
+      const radius = Math.pow(Math.random(), 0.5) * 1800000 + 1000;
       
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
+      // Galactic Plane Concentration (The Milky Way Band)
+      const isGalactic = Math.random() > 0.3; // 70% concentration
+      let x, y, z;
 
-      // Color variation based on layer (Redshift/Atmospheric fade)
-      const type = Math.random();
-      if (layers[i] === 0) {
-        color.setHSL(0.7, 0.5, seededRandomInRange(0.2, 0.4)); // Deep purples/blues
-      } else if (type > 0.9) {
-        color.setHSL(0.6, 0.8, seededRandomInRange(0.8, 1.0)); // Bright Blue
-      } else if (type > 0.7) {
-        color.setHSL(0.1, 0.8, seededRandomInRange(0.8, 1.0)); // Yellow/Orange
+      if (isGalactic) {
+        // Tight disk distribution
+        const theta = Math.random() * Math.PI * 2;
+        const phi = (Math.random() - 0.5) * (Math.random() * 0.1 + 0.02); // Tighter galactic band
+        x = radius * Math.cos(theta) * Math.cos(phi);
+        y = radius * Math.sin(phi);
+        z = radius * Math.sin(theta) * Math.cos(phi);
       } else {
-        color.setHSL(0.0, 0.0, seededRandomInRange(0.5, 1.0)); // White
+        // Uniform spherical shell background
+        [x, y, z] = seededRandomOnSphere(radius);
       }
       
-      colors[i * 3] = color.r;
-      colors[i * 3 + 1] = color.g;
-      colors[i * 3 + 2] = color.b;
+      pos[i * 3] = x;
+      pos[i * 3 + 1] = y;
+      pos[i * 3 + 2] = z;
 
-      // Size distribution
-      scales[i] = Math.pow(Math.random(), 4) * (layers[i] === 2 ? 3.0 : 1.5) + 0.1;
+      // Realistic Spectral Distribution
+      const spectral = Math.random();
+      if (spectral > 0.98) color.set('#9bb0ff'); // O - Blue
+      else if (spectral > 0.92) color.set('#cad7ff'); // B - Blue White
+      else if (spectral > 0.78) color.set('#f8f7ff'); // A - White
+      else if (spectral > 0.55) color.set('#fff4ea'); // F - Yellow White
+      else if (spectral > 0.30) color.set('#fff2a1'); // G - Yellow
+      else color.set('#ffcc6f'); // K/M - Orange/Red
+      
+      // HDR Distance Dimming
+      const distanceDim = 1.0 / Math.pow(radius / 500000.0, 0.45);
+      
+      col[i * 3] = color.r * distanceDim;
+      col[i * 3 + 1] = color.g * distanceDim;
+      col[i * 3 + 2] = color.b * distanceDim;
 
-      // Pre-calculate LookAt quaternion for radial warp
-      dummy.position.set(x, y, z);
-      dummy.lookAt(0, 0, 0);
-      quaternions[i * 4] = dummy.quaternion.x;
-      quaternions[i * 4 + 1] = dummy.quaternion.y;
-      quaternions[i * 4 + 2] = dummy.quaternion.z;
-      quaternions[i * 4 + 3] = dummy.quaternion.w;
+      // Tiny points for astrophotography feel
+      siz[i] = Math.random() * 1.8 + 0.4;
     }
 
-    return { dummy, positions, colors, scales, layers, quaternions };
+    return { positions: pos, colors: col, sizes: siz };
   }, [activeCount]);
 
-  // Initial matrix update
-  useMemo(() => {
-    if (!meshRef.current) return;
-    for (let i = 0; i < activeCount; i++) {
-      dummy.position.set(positions[i*3], positions[i*3+1], positions[i*3+2]);
-      dummy.scale.setScalar(scales[i]);
-      dummy.updateMatrix();
-      meshRef.current.setMatrixAt(i, dummy.matrix);
-    }
-    meshRef.current.instanceMatrix.needsUpdate = true;
-  }, [dummy, positions, scales, activeCount]);
-
-  useFrame((_, delta) => {
-    if (!meshRef.current) return;
-    
-    const velocity = useScrollStore.getState().velocity;
-    const absVel = Math.abs(velocity);
-
-    // Subtle overall rotation + parallax
-    meshRef.current.rotation.y -= delta * 0.005;
-    meshRef.current.rotation.z -= delta * 0.002;
-
-    // Star Streaking / Warp Effect based on velocity
-    if (absVel > 0.01) {
-      for (let i = 0; i < activeCount; i++) {
-        dummy.position.set(positions[i*3], positions[i*3+1], positions[i*3+2]);
-        
-        // Elongate stars along Z axis if moving fast (simulated warp)
-        const stretch = 1.0 + (layers[i] === 2 ? absVel * 20 : absVel * 5);
-        dummy.scale.set(scales[i], scales[i], scales[i] * stretch);
-        
-        // Orient stretch towards center using pre-calculated quaternion
-        dummy.quaternion.set(
-          quaternions[i * 4],
-          quaternions[i * 4 + 1],
-          quaternions[i * 4 + 2],
-          quaternions[i * 4 + 3]
-        );
-        
-        dummy.updateMatrix();
-        meshRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      meshRef.current.instanceMatrix.needsUpdate = true;
-    } else if (meshRef.current.instanceMatrix.needsUpdate) {
-      // Reset scales when stopped
-       for (let i = 0; i < activeCount; i++) {
-        dummy.position.set(positions[i*3], positions[i*3+1], positions[i*3+2]);
-        dummy.scale.setScalar(scales[i]);
-        dummy.rotation.set(0,0,0);
-        dummy.updateMatrix();
-        meshRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      meshRef.current.instanceMatrix.needsUpdate = true;
+  useFrame((state) => {
+    if (pointsRef.current) {
+      starMaterial.uniforms.uTime.value = state.clock.elapsedTime;
+      // Drift the galaxy slowly
+      pointsRef.current.rotation.y += 0.00004;
+      pointsRef.current.rotation.z += 0.00001;
     }
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, activeCount]}>
-      <sphereGeometry args={[1, 4, 4]} />
-      <meshBasicMaterial vertexColors toneMapped={false} />
-      <instancedBufferAttribute attach="geometry-attributes-color" args={[colors, 3]} />
-    </instancedMesh>
+    <points ref={pointsRef}>
+      <bufferGeometry>
+        <bufferAttribute 
+          attach="attributes-position" 
+          count={activeCount} 
+          array={positions} 
+          itemSize={3} 
+          args={[positions, 3]}
+        />
+        <bufferAttribute 
+          attach="attributes-color" 
+          count={activeCount} 
+          array={colors} 
+          itemSize={3} 
+          args={[colors, 3]}
+        />
+        <bufferAttribute 
+          attach="attributes-size" 
+          count={activeCount} 
+          array={sizes} 
+          itemSize={1} 
+          args={[sizes, 1]}
+        />
+      </bufferGeometry>
+      <primitive object={starMaterial} attach="material" />
+    </points>
   );
 }

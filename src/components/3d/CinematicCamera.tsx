@@ -22,18 +22,21 @@ export function CinematicCamera() {
   const targetVec = useMemo(() => new THREE.Vector3(), []);
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
 
-  // Cinematic Spline Path through the universe
+  // Cinematic Spline Path through the Solar System with extended travel
   const splinePath = useMemo(() => {
     return new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 200),
-      new THREE.Vector3(50, 10, 100),
-      new THREE.Vector3(-20, -5, 0),
-      new THREE.Vector3(0, 0, -100),
-      new THREE.Vector3(-50, 20, -200)
+      new THREE.Vector3(0, 60, 800),      // Deep Space Entry
+      new THREE.Vector3(200, 40, 500),    // Outer System Approach
+      new THREE.Vector3(150, 20, 250),    // Neptune/Uranus Sector
+      new THREE.Vector3(-100, -10, 120),  // Gas Giant Sector (Jupiter/Saturn)
+      new THREE.Vector3(40, 5, 60),       // Inner Ring Approach (Mars/Earth)
+      new THREE.Vector3(0, 0, 15),         // Solar Core Focus
+      new THREE.Vector3(-20, 3, 8),       // Close Solar Approach
+      new THREE.Vector3(0, 0, 5)          // Solar Surface
     ], false, 'catmullrom', 0.5);
   }, []);
 
-  // Sync scroll to window (simplistic setup, in a real app this might use a separate listener component)
+  // Sync scroll to window
   useEffect(() => {
     const handleScroll = () => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -41,14 +44,12 @@ export function CinematicCamera() {
       const p = maxScroll > 0 ? currentScroll / maxScroll : 0;
       useScrollStore.getState().setProgress(p);
       
-      // Calculate velocity roughly
       const lastP = useScrollStore.getState().progress;
-      useScrollStore.getState().setVelocity((p - lastP) * 10);
+      useScrollStore.getState().setVelocity((p - lastP) * 15);
     };
 
-    // Make body scrollable to enable the path travel
     document.body.style.overflow = 'auto';
-    document.body.style.height = '500vh';
+    document.body.style.height = '1000vh'; // Extended travel depth for immersive journey
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
@@ -63,49 +64,46 @@ export function CinematicCamera() {
     const t = time.current;
 
     if (isObservationMode) {
-      // In Focus/Observation mode: Smoothly orbit the target
       targetVec.set(target[0], target[1], target[2]);
       
       const targetRadius = currentFocus?.physical?.radius || currentFocus?.scale || 1;
-      const orbitRadius = targetRadius * 8; // Adaptive framing
-      const verticalOffset = targetRadius * 2;
+      const orbitRadius = targetRadius * 6; // Closer cinematic framing
+      const verticalOffset = targetRadius * 1.5;
       
       desiredPos.set(
-        targetVec.x + Math.sin(t * 0.1) * orbitRadius,
-        targetVec.y + verticalOffset,
-        targetVec.z + Math.cos(t * 0.1) * orbitRadius
+        targetVec.x + Math.sin(t * 0.05) * orbitRadius,
+        targetVec.y + verticalOffset + Math.sin(t * 0.2) * (targetRadius * 0.2),
+        targetVec.z + Math.cos(t * 0.05) * orbitRadius
       );
       
-      currentPos.lerp(desiredPos, 0.02); // Smooth slow entry into orbit
+      currentPos.lerp(desiredPos, 0.03);
       lookTarget.lerp(targetVec, 0.05);
 
     } else {
-      // Cinematic Scroll Traversal Mode
-      // Ease the progress for smoother motion
-      const easedProgress = Easing.easeInOutExpo(progress);
+      // Smooth easing with velocity influence
+      const easedProgress = Easing.easeInOutCubic(progress);
       
-      // Get position on spline
       splinePath.getPointAt(easedProgress, basePosition);
       
-      // Look slightly ahead on the path
-      const lookAhead = Math.min(1.0, easedProgress + 0.05);
+      // Dynamic look-ahead based on velocity
+      const lookAheadOffset = 0.02 + Math.abs(velocity) * 0.01;
+      const lookAhead = Math.min(1.0, easedProgress + lookAheadOffset);
       splinePath.getPointAt(lookAhead, lookTarget);
 
-      // Add Drift & Banking
+      // Cinematic Drone Drift (multi-frequency noise)
       if (driftEnabled) {
-        const driftX = Math.sin(t * CAMERA_DEFAULTS.DRIFT_SPEED_X) * 0.5;
-        const driftY = Math.cos(t * CAMERA_DEFAULTS.DRIFT_SPEED_Y) * 0.3;
-        const driftZ = Math.sin(t * CAMERA_DEFAULTS.DRIFT_SPEED_Z) * 0.2;
+        const driftX = Math.sin(t * 0.12) * 1.2 + Math.sin(t * 0.8) * 0.3 + Math.sin(t * 2.1) * 0.05;
+        const driftY = Math.cos(t * 0.09) * 0.6 + Math.sin(t * 0.6) * 0.2 + Math.cos(t * 1.8) * 0.03;
+        const driftZ = Math.sin(t * 0.15) * 0.5 + Math.cos(t * 1.1) * 0.1;
         
         basePosition.x += driftX;
         basePosition.y += driftY;
         basePosition.z += driftZ;
       }
 
-      // Bank camera based on velocity and path curvature
-      camera.rotation.z = THREE.MathUtils.lerp(camera.rotation.z, velocity * -0.5, 0.1);
-
-      currentPos.lerp(basePosition, 0.1); // Inertia tracking
+      // Adaptive lerp based on velocity for smooth stops/starts
+      const adaptiveLerp = 0.05 + Math.abs(velocity) * 0.03;
+      currentPos.lerp(basePosition, Math.min(adaptiveLerp, 0.12));
     }
     
     // Apply transformations safely

@@ -61,9 +61,9 @@ export function FloatingParticles() {
       </bufferGeometry>
       <pointsMaterial
         size={0.15}
-        color="#a1c4fd"
+        color="#1a1a2e"
         transparent
-        opacity={0.6}
+        opacity={0.3}
         blending={THREE.AdditiveBlending}
         depthWrite={false}
       />

@@ -26,12 +26,29 @@ export const useRenderStore = create<RenderState & RenderActions>()(
 
       const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
       const isLowEnd = 'hardwareConcurrency' in navigator && (navigator as any).hardwareConcurrency <= 4;
+      const isTablet = /iPad|Android(?!.*Mobile)|Tablet/i.test(navigator.userAgent);
       
-      let preset: QualityPreset = 'high';
-      if (isMobile) preset = 'low';
-      else if (isLowEnd) preset = 'medium';
+      // Check device memory if available (Chrome only)
+      const deviceMemory = (navigator as any).deviceMemory || 4;
+      const isLowMemory = deviceMemory <= 4;
 
-      console.log(`[RenderStore] Auto-detected hardware: ${isMobile ? 'Mobile' : 'Desktop'} (${preset} preset)`);
+      let preset: QualityPreset = 'high';
+      
+      if (isMobile && !isTablet) {
+        // Mobile phones - conservative settings
+        preset = isLowMemory ? 'low' : 'medium';
+      } else if (isTablet) {
+        // Tablets - medium settings
+        preset = 'medium';
+      } else if (isLowEnd || isLowMemory) {
+        // Low-end desktop
+        preset = 'medium';
+      } else {
+        // Desktop - high settings
+        preset = 'high';
+      }
+
+      console.log(`[RenderStore] Auto-detected: ${isMobile ? 'Mobile' : 'Desktop'} | Memory: ${deviceMemory}GB | Cores: ${(navigator as any).hardwareConcurrency || 'N/A'} | Preset: ${preset}`);
       set({ ...RENDER_CONSTANTS.PRESETS[preset], qualityPreset: preset });
     },
   }))

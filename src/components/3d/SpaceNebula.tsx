@@ -19,9 +19,9 @@ export function SpaceNebula({
   position, 
   rotation, 
   scale, 
-  color1 = '#3a0ca3', 
-  color2 = '#4cc9f0', 
-  opacity = 0.5 
+  color1 = '#0a0a1a', 
+  color2 = '#0f0f2a', 
+  opacity = 0.15 
 }: SpaceNebulaProps) {
   const materialRef = useRef<THREE.ShaderMaterial>(null);
 

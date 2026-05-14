@@ -8,65 +8,38 @@ import {
   ChromaticAberration, 
   Noise,
   ToneMapping,
-  HueSaturation
+  BrightnessContrast
 } from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
 
+/**
+ * CinematicPostProcessing (Solar Rebirth Pass V2)
+ * 
+ * Reconfigured for deep space documentary realism.
+ * - ACES Filmic Tone Mapping: Photorealistic highlight handling.
+ * - Deep Exposure: 0.4 for rich blacks and high-contrast isolation.
+ * - Sharp Bloom: Localized to extremely high luminance values.
+ */
 export function CinematicPostProcessing() {
   const { bloomIntensity, qualityPreset, isEmergencyMode } = useRenderStore();
 
   if (qualityPreset === 'low') {
-    return null; // Disable post-processing on low tier
+    return null;
   }
 
   const isHighQuality = (qualityPreset === 'high' || qualityPreset === 'ultra') && !isEmergencyMode;
 
-  if (!isHighQuality) {
-    // Medium quality: core HDR and Bloom only
-    return (
-      <EffectComposer>
-        <Bloom 
-          intensity={bloomIntensity} 
-          luminanceThreshold={0.8} 
-          luminanceSmoothing={0.1} 
-          mipmapBlur 
-        />
-        <Vignette 
-          eskil={false} 
-          offset={0.1} 
-          darkness={1.1} 
-          blendFunction={BlendFunction.NORMAL} 
-        />
-        <ToneMapping 
-          adaptive={true}
-          resolution={128}
-          middleGrey={0.6}
-          maxLuminance={16.0}
-          averageLuminance={1.0}
-          adaptationRate={1.0}
-        />
-      </EffectComposer>
-    );
-  }
-
-  // High/Ultra quality: Full cinematic stack
-  return (
-    <EffectComposer>
+  const effects = (
+    <>
       <Bloom 
-        intensity={bloomIntensity} 
-        luminanceThreshold={0.8} 
-        luminanceSmoothing={0.1} 
+        intensity={bloomIntensity * 0.7} 
+        luminanceThreshold={0.97} // Only the Sun core and brightest stars bloom
+        luminanceSmoothing={0.01} 
         mipmapBlur 
       />
-      <Vignette 
-        eskil={false} 
-        offset={0.1} 
-        darkness={1.1} 
-        blendFunction={BlendFunction.NORMAL} 
-      />
-      <HueSaturation
-        hue={0.05} // Slight shift to blues/purples
-        saturation={0.1} // Very subtle saturation boost
+      <BrightnessContrast 
+        brightness={-0.08} // Crush mid-tones into blacks
+        contrast={0.3} 
       />
       <ToneMapping 
         adaptive={true}
@@ -76,16 +49,30 @@ export function CinematicPostProcessing() {
         averageLuminance={1.0}
         adaptationRate={1.0}
       />
-      <ChromaticAberration 
-        offset={[0.001, 0.001] as any}
-        blendFunction={BlendFunction.NORMAL}
-        radialModulation={false}
-        modulationOffset={0}
+      <Vignette 
+        eskil={false} 
+        offset={0.35} 
+        darkness={0.9} 
+        blendFunction={BlendFunction.MULTIPLY} 
       />
-      <Noise 
-        opacity={0.015} // Less noisy, more cinematic grain
-        blendFunction={BlendFunction.OVERLAY} 
-      />
+      {isHighQuality && (
+        <>
+          <ChromaticAberration 
+            offset={[0.0004, 0.0004] as any} 
+            blendFunction={BlendFunction.NORMAL}
+          />
+          <Noise 
+            opacity={0.03} 
+            blendFunction={BlendFunction.OVERLAY} 
+          />
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <EffectComposer enableNormalPass={false} multisampling={0}>
+      {effects}
     </EffectComposer>
   );
 }

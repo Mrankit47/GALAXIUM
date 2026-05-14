@@ -9,6 +9,8 @@ import type { BaseCelestialObject } from '@/core/types';
 import { useAudioEngine } from '@/lib/audio/useAudioEngine';
 import { Planet } from '../bodies/Planet';
 import { Star } from '../bodies/Star';
+import { BlackHole } from '../bodies/BlackHole';
+import { Pulsar } from '../bodies/Pulsar';
 
 interface CelestialBodyProps {
   data: BaseCelestialObject;
@@ -58,6 +60,21 @@ export function CelestialBody({ data, children }: CelestialBodyProps) {
   };
 
   const isStar = data.physical?.planetClass === 'star';
+  const renderBody = () => {
+    switch (data.type) {
+      case 'Star':
+        return <Star data={data} />;
+      case 'BlackHole':
+        return <BlackHole scale={5} />;
+      case 'Pulsar':
+        return <Pulsar scale={2} />;
+      case 'Planet':
+        return <Planet data={data} hovered={hovered} />;
+      default:
+        return <Planet data={data} hovered={hovered} />;
+    }
+  };
+
   const labelOffset = (data.physical?.radius || 1) * 1.5;
 
   return (
@@ -68,21 +85,26 @@ export function CelestialBody({ data, children }: CelestialBodyProps) {
           onPointerOut={handlePointerOut}
           onClick={handleClick}
         >
-          {isStar ? (
-            <Star data={data} />
-          ) : (
-            <Planet data={data} hovered={hovered} />
-          )}
+          {renderBody()}
         </group>
 
-        {/* Floating Diegetic Label */}
-        {isVisible && (
-          <Html position={[0, labelOffset, 0]} center zIndexRange={[100, 0]} className="pointer-events-none transition-opacity duration-500 ease-out" style={{ opacity: hovered ? 1 : 0.4 }}>
-            <div className="flex flex-col items-center">
-              <div className="text-[10px] font-mono tracking-[0.2em] text-plasma-cyan uppercase whitespace-nowrap bg-black/60 px-3 py-1 rounded backdrop-blur-md border border-plasma-cyan/30 shadow-[0_0_10px_rgba(76,201,240,0.2)]">
+        {/* Cinematic Observatory Label */}
+        {isVisible && data.type !== 'Moon' && (
+          <Html 
+            position={[0, labelOffset, 0]} 
+            center 
+            distanceFactor={15} 
+            className="pointer-events-none select-none transition-all duration-700"
+            style={{ 
+              opacity: hovered ? 1 : 0.6,
+              transform: `scale(${hovered ? 1.1 : 1})`
+            }}
+          >
+            <div className="flex flex-col items-center group">
+              <div className="text-[10px] font-mono tracking-[0.4em] text-white/80 uppercase whitespace-nowrap px-4 py-1.5 border-t border-white/20 backdrop-blur-sm">
                 {data.name}
               </div>
-              <div className="w-[1px] h-6 bg-gradient-to-b from-plasma-cyan/50 to-transparent mt-1" />
+              <div className="w-[1px] h-8 bg-gradient-to-b from-white/30 to-transparent" />
             </div>
           </Html>
         )}

@@ -39,12 +39,13 @@ export default function Page() {
       <EntryAnimation>
         <Canvas
           gl={{ 
-            antialias: false, // Rely on post-processing or let AdaptiveDpr handle it
+            antialias: false, // Rely on post-processing
             toneMapping: THREE.ACESFilmicToneMapping, 
-            toneMappingExposure: 0.8,
-            powerPreference: "high-performance"
+            toneMappingExposure: 0.5,
+            powerPreference: "high-performance",
+            logarithmicDepthBuffer: true // Crucial for cosmic scale
           }}
-          camera={{ position: [0, 0, 20], fov: 60, near: 0.1, far: 5000 }}
+          camera={{ position: [0, 0, 20], fov: 60, near: 0.1, far: 2000000 }}
           dpr={qualityPreset === 'low' ? 1 : (qualityPreset === 'medium' ? 1.25 : [1, maxDpr])}
         >
           <AdaptiveDpr pixelated />
