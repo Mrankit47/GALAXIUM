@@ -102,7 +102,7 @@ export function ArchiveOverlay({ isOpen, onClose }: ArchiveOverlayProps) {
                      <ArchiveCard 
                        key={obj.id} 
                        data={obj} 
-                       isDiscovered={discoveredIds.includes(obj.id)}
+                       isDiscovered={true}
                        isBookmarked={bookmarks.includes(obj.id)}
                        onSelect={() => handleSelect(obj)}
                        onBookmark={() => toggleBookmark(obj.id)}
@@ -167,14 +167,8 @@ function ArchiveCard({ data, isDiscovered, isBookmarked, onSelect, onBookmark }:
         onClick={onSelect}
         className="w-full py-2 bg-white/5 group-hover:bg-plasma-cyan group-hover:text-black transition-all rounded text-[10px] font-bold uppercase tracking-widest border border-white/10"
       >
-        {isDiscovered ? 'ACCESS_ARCHIVE' : 'UNKNOWN_ENTITY'}
+        ACCESS_ARCHIVE
       </button>
-
-      {!isDiscovered && (
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
-          <span className="text-[10px] text-white/40 tracking-[0.5em] uppercase -rotate-12 border border-white/20 px-3 py-1">UNDISCOVERED</span>
-        </div>
-      )}
     </motion.div>
   );
 }

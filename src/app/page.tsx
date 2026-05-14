@@ -30,7 +30,7 @@ export default function Page() {
   const maxDpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio, 1.5) : 1.5;
 
   return (
-    <main className="relative w-full h-[100dvh] overflow-hidden bg-space-black">
+    <main className="fixed inset-0 w-full h-[100dvh] overflow-hidden bg-space-black">
       {/* 2D Cinematic Overlays */}
       <LoadingScreen />
       <HUDOverlay />

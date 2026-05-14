@@ -168,7 +168,7 @@ export function Star({ data }: StarProps) {
 
   return (
     <group>
-      <pointLight intensity={35} distance={1000000} decay={2} color="#fff4e0" castShadow />
+      <pointLight intensity={15} distance={1000000} decay={2} color="#fff4e0" castShadow />
       
       {/* Lava Core */}
       <mesh ref={meshRef}>
@@ -178,13 +178,13 @@ export function Star({ data }: StarProps) {
 
       {/* Volumetric Multi-layered Corona */}
       <group ref={coronaRef}>
-        {[1.02, 1.08, 1.18, 1.35, 1.8, 2.8].map((scale, i) => (
+        {[1.02, 1.05, 1.1, 1.2, 1.35, 1.6].map((scale, i) => (
           <mesh key={i} scale={scale}>
              <sphereGeometry args={[radius, 64, 64]} />
              <meshBasicMaterial 
                color={i < 2 ? "#ff8800" : (i < 4 ? "#ff4400" : "#ff2200")} 
                transparent 
-               opacity={0.25 / (i * 0.5 + 0.5)} 
+               opacity={0.15 / (i * 0.5 + 0.5)} 
                side={THREE.BackSide} 
                blending={THREE.AdditiveBlending}
                depthWrite={false}
@@ -201,7 +201,7 @@ export function Star({ data }: StarProps) {
             <meshBasicMaterial 
               color={Math.random() > 0.5 ? "#ff6600" : "#ff4400"} 
               transparent 
-              opacity={0.3 + Math.random() * 0.3} 
+              opacity={0.15 + Math.random() * 0.15} 
               blending={THREE.AdditiveBlending}
             />
           </mesh>
@@ -218,7 +218,7 @@ export function Star({ data }: StarProps) {
           <meshBasicMaterial 
             color="#ff4400" 
             transparent 
-            opacity={0.08} 
+            opacity={0.04} 
             blending={THREE.AdditiveBlending} 
             depthWrite={false}
           />

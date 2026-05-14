@@ -11,6 +11,7 @@ import { Planet } from '../bodies/Planet';
 import { Star } from '../bodies/Star';
 import { BlackHole } from '../bodies/BlackHole';
 import { Pulsar } from '../bodies/Pulsar';
+import { ProceduralGalaxy } from '../ProceduralGalaxy';
 
 interface CelestialBodyProps {
   data: BaseCelestialObject;
@@ -34,7 +35,7 @@ export function CelestialBody({ data, children }: CelestialBodyProps) {
     if (groupRef.current) {
       groupRef.current.getWorldPosition(dummyWorldPos);
       const distSq = camera.position.distanceToSquared(dummyWorldPos);
-      const shouldBeVisible = distSq < 50000; // Increased threshold for star systems
+      const shouldBeVisible = distSq < 1000000000000; // 1 trillion (dist 1M) for deep space
       if (shouldBeVisible !== isVisible) {
         setIsVisible(shouldBeVisible);
       }
@@ -59,9 +60,17 @@ export function CelestialBody({ data, children }: CelestialBodyProps) {
     playSound('select', 'ui');
   };
 
+  if (data.type === 'StarSystem') {
+    return <>{children}</>;
+  }
+
   const isStar = data.physical?.planetClass === 'star';
   const renderBody = () => {
     switch (data.type) {
+      case 'Galaxy':
+        const gType = data.metadata?.type?.toString().toLowerCase();
+        const galaxyType = gType?.includes('barred') ? 'barred' : (gType?.includes('spiral') ? 'spiral' : 'elliptical');
+        return <ProceduralGalaxy scale={[data.scale, data.scale, data.scale]} seed={data.name.length * 10} galaxyType={galaxyType as any} />;
       case 'Star':
         return <Star data={data} />;
       case 'BlackHole':
@@ -69,6 +78,8 @@ export function CelestialBody({ data, children }: CelestialBodyProps) {
       case 'Pulsar':
         return <Pulsar scale={2} />;
       case 'Planet':
+        return <Planet data={data} hovered={hovered} />;
+      case 'Moon':
         return <Planet data={data} hovered={hovered} />;
       default:
         return <Planet data={data} hovered={hovered} />;
@@ -113,3 +124,4 @@ export function CelestialBody({ data, children }: CelestialBodyProps) {
     </group>
   );
 }
+

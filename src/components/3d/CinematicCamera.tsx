@@ -22,17 +22,16 @@ export function CinematicCamera() {
   const targetVec = useMemo(() => new THREE.Vector3(), []);
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
 
-  // Cinematic Spline Path through the Solar System with extended travel
+  // Cinematic Spline Path through the Universe (Macro to Micro)
   const splinePath = useMemo(() => {
     return new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 60, 800),      // Deep Space Entry
-      new THREE.Vector3(200, 40, 500),    // Outer System Approach
-      new THREE.Vector3(150, 20, 250),    // Neptune/Uranus Sector
-      new THREE.Vector3(-100, -10, 120),  // Gas Giant Sector (Jupiter/Saturn)
-      new THREE.Vector3(40, 5, 60),       // Inner Ring Approach (Mars/Earth)
-      new THREE.Vector3(0, 0, 15),         // Solar Core Focus
-      new THREE.Vector3(-20, 3, 8),       // Close Solar Approach
-      new THREE.Vector3(0, 0, 5)          // Solar Surface
+      new THREE.Vector3(0, 150000, 600000), // Edge of the Universe Bubble
+      new THREE.Vector3(80000, 40000, 250000), // Intergalactic Space
+      new THREE.Vector3(15000, 5000, 80000),  // Milky Way Approach
+      new THREE.Vector3(1000, 500, 4000),    // Local Stellar Neighborhood
+      new THREE.Vector3(100, 200, 800),      // Solar System Approach
+      new THREE.Vector3(0, 100, 400),        // Outer Planets View
+      new THREE.Vector3(0, 50, 150)          // Inner Solar System (Resting View)
     ], false, 'catmullrom', 0.5);
   }, []);
 
@@ -49,7 +48,7 @@ export function CinematicCamera() {
     };
 
     document.body.style.overflow = 'auto';
-    document.body.style.height = '1000vh'; // Extended travel depth for immersive journey
+    document.body.style.height = '2000vh'; // Deep cosmic travel depth
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
@@ -82,13 +81,15 @@ export function CinematicCamera() {
     } else {
       // Smooth easing with velocity influence
       const easedProgress = Easing.easeInOutCubic(progress);
-      
-      splinePath.getPointAt(easedProgress, basePosition);
+
+      // Use getPoint instead of getPointAt to distribute points parametrically
+      // rather than by arc-length, fixing the abrupt zoom issue.
+      splinePath.getPoint(easedProgress, basePosition);
       
       // Dynamic look-ahead based on velocity
       const lookAheadOffset = 0.02 + Math.abs(velocity) * 0.01;
       const lookAhead = Math.min(1.0, easedProgress + lookAheadOffset);
-      splinePath.getPointAt(lookAhead, lookTarget);
+      splinePath.getPoint(lookAhead, lookTarget);
 
       // Cinematic Drone Drift (multi-frequency noise)
       if (driftEnabled) {

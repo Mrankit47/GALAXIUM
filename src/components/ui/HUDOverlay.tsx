@@ -18,11 +18,12 @@ export function HUDOverlay() {
   const scrollProgress = useScrollStore((state) => state.progress);
   
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
   const { isTouring, isAutopilot, startTour, stopTour, toggleAutopilot } = useShowcaseStore();
 
   useEffect(() => {
+    setCurrentTime(new Date());
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -154,7 +155,7 @@ export function HUDOverlay() {
         <div className="flex flex-col gap-0.5 text-right md:text-left">
           <span className="text-[8px] text-white/20 tracking-[0.15em] uppercase">Mission Time</span>
           <span className="text-[9px] text-white/50 tracking-wider font-light">
-            {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} UTC
+            {currentTime ? currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' UTC' : '--:--:-- UTC'}
           </span>
         </div>
       </motion.div>

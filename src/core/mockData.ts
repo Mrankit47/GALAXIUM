@@ -25,6 +25,34 @@ export const mockUniverseData: BaseCelestialObject[] = [
     loadState: 'loaded',
   },
   {
+    id: 'andromeda',
+    name: 'Andromeda Galaxy',
+    type: 'Galaxy',
+    parentId: 'universe',
+    position: [250000, 80000, -150000],
+    scale: SCALE_FACTORS.GALAXY * 1.5,
+    metadata: {
+      stars: '1 Trillion',
+      type: 'Spiral',
+      distance: '2.5 million ly'
+    },
+    loadState: 'loaded',
+  },
+  {
+    id: 'triangulum',
+    name: 'Triangulum Galaxy',
+    type: 'Galaxy',
+    parentId: 'universe',
+    position: [-200000, -100000, 250000],
+    scale: SCALE_FACTORS.GALAXY * 0.6,
+    metadata: {
+      stars: '40 Billion',
+      type: 'Spiral',
+      distance: '2.73 million ly'
+    },
+    loadState: 'loaded',
+  },
+  {
     id: 'solar_system',
     name: 'Solar System',
     type: 'StarSystem',
@@ -33,6 +61,39 @@ export const mockUniverseData: BaseCelestialObject[] = [
     scale: SCALE_FACTORS.STAR_SYSTEM,
     metadata: {
       age: '4.571 billion years',
+    },
+    loadState: 'loaded',
+  },
+  {
+    id: 'sirius',
+    name: 'Sirius A',
+    type: 'Star',
+    parentId: 'milky_way',
+    position: [120, 40, -80],
+    scale: SCALE_FACTORS.STAR * 1.5,
+    metadata: {
+      spectralType: 'A1V',
+      distance: '8.6 ly',
+    },
+    physical: {
+      radius: 10,
+      mass: 400000,
+      planetClass: 'star',
+      axialTilt: 0.0,
+      rotationSpeed: 0.1
+    },
+    loadState: 'loaded',
+  },
+  {
+    id: 'alpha_centauri',
+    name: 'Alpha Centauri',
+    type: 'StarSystem',
+    parentId: 'milky_way',
+    position: [-80, -20, 150],
+    scale: SCALE_FACTORS.STAR_SYSTEM,
+    metadata: {
+      distance: '4.37 ly',
+      stars: '3'
     },
     loadState: 'loaded',
   },
@@ -48,8 +109,8 @@ export const mockUniverseData: BaseCelestialObject[] = [
       temperature: '5,778 K',
     },
     physical: {
-      radius: 12,
-      mass: 333000,
+      radius: 6,
+      mass: 150000,
       planetClass: 'star',
       axialTilt: 0.12,
       rotationSpeed: 0.05
